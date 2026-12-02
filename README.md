@@ -5,6 +5,10 @@ It reads a CSV (a spreadsheet saved as plain text), checks each product variant,
 and creates reports. The original planning documents remain historical context;
 this checker implements an initial part of that plan.
 
+For the full product catalog template, a compatible checker-input template,
+metadata-preserving reports, and progress toward 100–150 real offers, see
+[Catalog integration guide](CATALOG_GUIDE.md). The original checker below is unchanged.
+
 **No real catalog has been collected.** The included 18 rows are fictional test
 records and count as **zero** toward the goal of **100–150 real clothing offers**.
 Passing validation does **not** grant permission to collect, store, display, or
