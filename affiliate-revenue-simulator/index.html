@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Affiliate Revenue Simulator | That's So You</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="simulator.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <p class="brand">That’s So You<span>.</span></p>
+      <h1>Affiliate Revenue<br>Simulator</h1>
+      <p class="intro">Estimate what retailer referrals could earn and track sponsorship income separately.</p>
+    </header>
+
+    <div class="workspace">
+      <section class="card inputs" aria-labelledby="scenario-title">
+        <div class="section-header">
+          <h2 id="scenario-title">Scenario inputs</h2>
+          <button type="button" id="reset">Reset demo</button>
+        </div>
+        <p class="note">Starting values are classroom assumptions. Use the same time period for clicks, purchases, and sponsorship.</p>
+        <form id="scenario">
+          <label for="clicks">Affiliate clicks</label>
+          <input id="clicks" type="number" min="0" step="1" value="1000" required>
+
+          <fieldset>
+            <legend>How do you want to enter purchases?</legend>
+            <div class="mode-picker">
+              <label><input type="radio" name="mode" value="rate" checked> Conversion rate</label>
+              <label><input type="radio" name="mode" value="purchases"> Purchase count</label>
+            </div>
+          </fieldset>
+
+          <div id="rate-field">
+            <label for="rate">Conversion rate (%)</label>
+            <input id="rate" type="number" min="0" max="100" step="any" value="2" required>
+          </div>
+          <div id="purchases-field" hidden>
+            <label for="purchases">Affiliate purchases</label>
+            <input id="purchases" type="number" min="0" step="1" value="20" required disabled>
+          </div>
+
+          <div class="field-pair">
+            <div>
+              <label for="order-value">Avg. order value (USD)</label>
+              <input id="order-value" type="number" min="0" step="0.01" value="18" required>
+            </div>
+            <div>
+              <label for="commission">Commission rate (%)</label>
+              <input id="commission" type="number" min="0" max="100" step="any" value="5" required>
+            </div>
+          </div>
+          <div class="sponsor-field">
+            <label for="sponsorship">Sponsorship income (USD)</label>
+            <input id="sponsorship" type="number" min="0" step="0.01" value="100" placeholder="0">
+          </div>
+        </form>
+        <p id="error" class="error" role="status" hidden></p>
+      </section>
+
+      <section class="card results" aria-labelledby="results-title">
+        <h2 id="results-title">Scenario results</h2>
+        <dl class="result-list">
+          <div class="commission-result">
+            <dt>Estimated affiliate commission</dt>
+            <dd id="commission-result">—</dd>
+            <dd id="commission-detail"></dd>
+          </div>
+          <div>
+            <dt id="purchases-label">Expected purchases</dt>
+            <dd id="purchases-result">—</dd>
+          </div>
+          <div>
+            <dt>Estimated retailer sales</dt>
+            <dd id="sales-result">—</dd>
+          </div>
+          <div class="sponsor-result">
+            <dt>Sponsorship income</dt>
+            <dd id="sponsorship-result">—</dd>
+          </div>
+        </dl>
+        <p class="note formula">Purchases × average order value = retailer sales<br>Retailer sales × commission rate = affiliate commission</p>
+      </section>
+    </div>
+
+    <details class="card context">
+      <summary>Team research and demo assumptions</summary>
+      <ul>
+        <li>The draft Business Model Canvas projects <strong>$2,300 in combined first-year revenue</strong> from affiliates and sponsorships. The projection provides context for the exercise. See the <a href="../PROJECT_HANDOFF.md">project handoff</a> and the class feedback workbook’s Detailed BMC Comments, row 55.</li>
+        <li>The <a href="../TSHIRT_BATCH_RESEARCH.md">team’s retailer research</a> proposed a U.S. T-shirt batch under $20 per item. The historical H&amp;M sample file <code>handm.csv</code> has a median listed price of 17.99 across 151 men’s short-sleeve T-shirt category rows, with currency unconfirmed. The demo uses an assumed <strong>$18 USD one-item order</strong>.</li>
+        <li>The class workbook <cite>MGMT 3400 Codex Suggestions &amp; BMC Feedback</cite> summarizes ten interviews about shopping needs, channel preferences, and interest in paid access. The demo uses <strong>1,000 clicks, 2% conversion (20 purchases), 5% commission, and $100 sponsorship</strong> as illustrative inputs. Retailer agreements, actual affiliate results, and sponsor payments are unverified in the reviewed material.</li>
+        <li>Conversion rate mode can produce a fractional expected purchase count for forecasting. Purchase count mode uses whole orders and assumes up to one attributed purchase per click.</li>
+      </ul>
+    </details>
+  </main>
+</body>
+</html>
