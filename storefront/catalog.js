@@ -1,6 +1,6 @@
 // Sample offers borrow the team's existing fictional tee and simulator values.
 // Prices and shipping use integer cents. Unknown values are null.
-const fixtureLink = 'https://github.com/jaw6027/MGMT-3400-Team-6/blob/7946c63/tests/fictional_catalog.csv';
+const fixtureLink = 'https://github.com/jaw6027/MGMT-3400-Team-6/blob/7946c637eeb8132af2b8f0bc439a8e297f18d538/tests/fictional_catalog.csv';
 const sampleDefaults = {
   kind: 'sample',
   currency: 'USD',
@@ -9,6 +9,7 @@ const sampleDefaults = {
   price: null,
   shipping: null,
   sizes: [],
+  sizeSystem: 'Sample size labels',
 };
 
 const sampleCatalog = [
@@ -16,7 +17,8 @@ const sampleCatalog = [
     ...sampleDefaults, id: 'crew-editorial', name: 'The Everyday Crew Tee', retailer: 'Demo Store A',
     brand: 'Sample Basics', category: 'Tops', style: 'Everyday', color: 'Cream', material: 'Cotton',
     sizes: ['S', 'M', 'L'], image: 'tee', group: 'crew-tee', price: 1800, shipping: 499,
-    source: { label: 'Class simulator order-value assumption and team shipping fixture', url: 'affiliate-revenue-simulator/index.html' },
+    source: { label: 'Class simulator order-value assumption', url: 'affiliate-revenue-simulator/index.html' },
+    shippingSource: { label: 'Team test shipping fixture', url: fixtureLink },
   },
   {
     ...sampleDefaults, id: 'straight-denim', name: 'The Straight-Leg Jean', retailer: 'Demo Store A',

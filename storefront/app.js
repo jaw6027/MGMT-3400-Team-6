@@ -56,24 +56,26 @@ function amount(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
-function recent(date) {
+function recent(date, days = 7) {
   const age = Date.now() - Date.parse(date);
-  return age >= 0 && age <= 7 * 86400000;
+  return age >= 0 && age <= days * 86400000;
 }
 
 function isPublished(offer) {
   return offer.kind === 'retailer' && offer.permissionStatus === 'public_display'
     && offer.currency === 'USD' && offer.sizes.length > 0 && offer.availability === 'available'
-    && recent(offer.availabilityCheckedAt) && recent(offer.priceCheckedAt)
+    && recent(offer.availabilityCheckedAt, 1) && recent(offer.priceCheckedAt)
     && amount(offer.price) && webUrl(offer.url) && webUrl(offer.source?.url)
-    && recent(offer.linkCheckedAt);
+    && offer.linkStatus === 'ok' && recent(offer.linkCheckedAt);
 }
 
 const catalog = [...sampleCatalog, ...retailerCatalog.filter(isPublished)];
 const byId = new Map(catalog.map((offer) => [offer.id, offer]));
+const compactShop = matchMedia('(max-width: 48rem)');
 let saved = read('saved', 'array').filter((id) => byId.has(id));
 let tracking = read('tracking', 'object');
 let compared = read('compared', 'array').filter((id) => byId.has(id)).slice(0, 3);
+let lastShopPath = '#shop';
 
 function picture(name, alt = '', extra = '') {
   return name
@@ -122,7 +124,7 @@ function productCard(offer) {
   return `<article class="product-card">
     <div class="product-image">
       <a href="#product?id=${id}" aria-label="View ${name}">${picture(offer.image, '', 'loading="lazy"')}</a>
-      ${offer.kind === 'sample' ? '<span class="product-label">Sample</span>' : verifiedSale(offer) ? '<span class="product-label">Verified sale</span>' : ''}
+      ${offer.kind === 'sample' ? '<span class="product-label">Fictional sample</span>' : verifiedSale(offer) ? '<span class="product-label">Verified sale</span>' : ''}
       <button type="button" class="heart-button" data-save="${id}" aria-label="Save ${name}" aria-pressed="${favorite}">${icon('heart')}</button>
     </div>
     <p class="product-retailer">${escapeHtml(offer.retailer)}</p>
@@ -187,15 +189,20 @@ function shop(params) {
     <div class="shop-layout">
       <aside class="filter-panel">
         <form id="filters">
-          <div class="filter-header"><h2>Filters</h2><a href="#shop" data-clear>Clear all</a></div>
           <label>Search clothing<input name="q" type="search" placeholder="Try cotton or denim" value="${escapeHtml(params.get('q') || '')}"></label>
-          ${filters}
-          <label>Item budget<select name="budget">${budgetField(params.get('budget'))}</select></label>
-          <label>Catalog<select name="kind"><option value="">All listings</option><option value="sample" ${params.get('kind') === 'sample' ? 'selected' : ''}>Sample listings</option><option value="retailer" ${params.get('kind') === 'retailer' ? 'selected' : ''}>Verified retailer offers</option></select></label>
+          <div class="filter-header">
+            <button type="button" id="filter-toggle" class="button outline" aria-controls="filter-options" aria-expanded="${!compactShop.matches}">Filters<span id="filter-count"></span></button>
+            <a href="#shop" data-clear>Clear all</a>
+          </div>
+          <div id="filter-options" class="filter-options" ${compactShop.matches ? 'hidden' : ''}>
+            ${filters}
+            <label>Item budget<select name="budget">${budgetField(params.get('budget'))}</select></label>
+            <label>Catalog<select name="kind"><option value="">All listings</option><option value="sample" ${params.get('kind') === 'sample' ? 'selected' : ''}>Sample listings</option><option value="retailer" ${params.get('kind') === 'retailer' ? 'selected' : ''}>Verified retailer offers</option></select></label>
+          </div>
         </form>
       </aside>
       <section aria-label="Shop results">
-        <p class="info-strip">Sample prices use team test values. Verified offers will appear as retailer data becomes available.</p>
+        <p class="info-strip">Fictional samples demonstrate shopping and comparison. Browse retailer research links below for live listings.</p>
         <div class="shop-toolbar"><p id="result-count" aria-live="polite"></p><label>Sort by <select name="sort" form="filters"><option value="">Featured</option><option value="price" ${params.get('sort') === 'price' ? 'selected' : ''}>Lowest item price</option><option value="total" ${params.get('sort') === 'total' ? 'selected' : ''}>Lowest known total</option></select></label></div>
         <div id="shop-products"></div>
       </section>
@@ -207,6 +214,8 @@ function shop(params) {
 function shopResults() {
   const form = document.querySelector('#filters');
   const values = Object.fromEntries(new FormData(form));
+  const filterCount = [...Object.keys(dimensions), 'budget', 'kind'].filter((key) => values[key]).length;
+  document.querySelector('#filter-count').textContent = filterCount ? ` (${filterCount} active)` : '';
   const query = values.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const items = catalog.filter((offer) => {
     const searchable = [offer.name, offer.category, offer.style, offer.color, offer.material, offer.brand, offer.retailer].join(' ').toLowerCase();
@@ -218,11 +227,18 @@ function shopResults() {
 
   if (values.sort === 'price' || values.sort === 'total') {
     const valueOf = (offer) => (values.sort === 'price' ? offer.price : total(offer)) ?? Infinity;
-    items.sort((a, b) => (a.kind !== b.kind ? (a.kind === 'retailer' ? -1 : 1) : valueOf(a) - valueOf(b)));
+    items.sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === 'retailer' ? -1 : 1;
+      if (values.sort === 'total' && amount(total(a)) && amount(total(b))) {
+        const destination = a.shippingDestination.localeCompare(b.shippingDestination);
+        if (destination) return destination;
+      }
+      return valueOf(a) - valueOf(b);
+    });
   }
 
   let countText = `${items.length} ${items.length === 1 ? 'result' : 'results'}`;
-  if (values.sort === 'total') countText += ' · Unknown totals last within each catalog';
+  if (values.sort === 'total') countText += ' · Totals sorted by destination within each catalog; unknown totals last';
   document.querySelector('#result-count').textContent = countText;
   document.querySelector('#shop-products').innerHTML = items.length
     ? cards(items)
@@ -235,11 +251,12 @@ function empty(title, description, href, action) {
 
 function product(params) {
   const offer = byId.get(params.get('id'));
-  if (!offer) return `<div class="shell inner">${empty('Piece unavailable', 'This piece is no longer in the current catalog.', '#shop', 'Back to shop')}</div>`;
+  if (!offer) return `<div class="shell inner">${pageHead('Piece unavailable', 'This piece is no longer in the current catalog.')}<a class="button outline" href="${escapeHtml(lastShopPath)}">Back to shop ${icon('arrow')}</a></div>`;
   const safeUrl = webUrl(offer.url);
   const sourceUrl = offer.kind === 'sample' && offer.source?.url === 'affiliate-revenue-simulator/index.html' ? offer.source.url : webUrl(offer.source?.url);
+  const shippingSource = webUrl(offer.shippingSource?.url);
   return `<div class="shell inner">
-    <a class="inline-link" href="#shop">${icon('back')} Back to shop</a>
+    <a class="inline-link" href="${escapeHtml(lastShopPath)}">${icon('back')} Back to shop</a>
     <section class="product-detail">
       <div class="detail-image">${picture(offer.image, offer.kind === 'sample' ? 'Illustrative garment photograph' : offer.name)}</div>
       <div>${pageHead(escapeHtml(offer.name), `${escapeHtml(offer.retailer)} · ${escapeHtml(offer.brand)}`, offer.kind === 'sample' ? 'Fictional sample' : 'Retailer offer')}
@@ -250,7 +267,7 @@ function product(params) {
         <div><dt>Size${offer.kind === 'sample' ? ' (sample)' : ''}</dt><dd>${escapeHtml(offer.sizes.join(', ') || 'Unknown')}</dd></div>
         <div><dt>Style / color</dt><dd>${escapeHtml(offer.style || 'Unknown')} / ${escapeHtml(offer.color || 'Unknown')}</dd></div>
         <div><dt>Material</dt><dd>${escapeHtml(offer.material || 'Unknown')}</dd></div>
-        <div><dt>Returns</dt><dd>${escapeHtml(offer.returns || 'Check with retailer')}</dd></div>
+        <div><dt>Returns</dt><dd>${escapeHtml(offer.returns || (offer.kind === 'sample' ? 'Sample listing only' : 'Check with retailer'))}</dd></div>
       </dl>
       <div class="button-row">
         <button type="button" class="button primary" data-save="${escapeHtml(offer.id)}" aria-pressed="${saved.includes(offer.id)}">${icon('heart')} ${saved.includes(offer.id) ? 'Saved' : 'Save piece'}</button>
@@ -259,6 +276,7 @@ function product(params) {
       </div>
       ${offer.kind === 'sample' ? '<p class="muted">Illustrative photography and sample product attributes. This piece is unavailable for purchase.</p>' : `<p class="muted">Price checked ${escapeHtml(offer.priceCheckedAt.slice(0, 10))}. Confirm price and stock at the retailer.</p><a class="inline-link" href="${escapeHtml(safeUrl)}" rel="noopener" target="_blank">Visit retailer ↗</a>`}
       ${sourceUrl ? `<p class="source"><a href="${escapeHtml(sourceUrl)}">${escapeHtml(offer.source.label)}</a></p>` : ''}
+      ${shippingSource && amount(shipping(offer)) ? `<p class="source"><a href="${escapeHtml(shippingSource)}">${escapeHtml(offer.shippingSource.label)}</a></p>` : ''}
       ${verifiedSale(offer) ? `<p class="source"><a href="${escapeHtml(webUrl(offer.saleSource))}">View promotion source</a></p>` : ''}
       </div>
     </section>
@@ -267,6 +285,7 @@ function product(params) {
 
 function savings(base, alternative) {
   if (!sameComparableMarket(base, alternative) || !base.sizes.some((size) => alternative.sizes.includes(size))
+      || !base.sizeSystem || base.sizeSystem !== alternative.sizeSystem
       || !amount(base.price) || !amount(alternative.price)) return null;
   if (amount(total(base)) && amount(total(alternative)) && base.shippingDestination === alternative.shippingDestination) {
     return { difference: total(base) - total(alternative), basis: 'total before tax' };
@@ -285,17 +304,28 @@ function less(params) {
     ${pageHead('Find It for Less', 'Start with a piece you like. Find similar options with a lower comparable price.')}
     <div class="less-picker panel"><label for="reference">Find alternatives to</label><select id="reference">${catalog.map((offer) =>
       `<option value="${escapeHtml(offer.id)}" ${reference === offer ? 'selected' : ''}>${escapeHtml(offer.name)} · ${escapeHtml(offer.retailer)}</option>`).join('')}</select><p>${escapeHtml(reference.retailer)} · ${money(reference.price, 'Price unknown')}${amount(total(reference)) ? ` · ${money(total(reference))} with shipping` : ''}</p></div>
-    ${alternatives.length ? `<div class="alternatives">${alternatives.map(({ offer, saving }) => `<div><p class="saving"><strong>${money(saving.difference)} lower</strong> · ${saving.basis} ${offer.kind === 'sample' ? '· Sample comparison' : ''}</p>${productCard(offer)}<button class="button outline" data-pair="${escapeHtml(reference.id)}|${escapeHtml(offer.id)}">Compare both ${icon('compare')}</button></div>`).join('')}</div>`
+    ${alternatives.length ? `<div class="alternatives">${alternatives.map(({ offer, saving }) => `<div><p class="saving"><strong>${money(saving.difference)} lower</strong> · ${saving.basis} ${offer.kind === 'sample' ? '· Sample comparison' : ''}</p>${productCard(offer)}<a class="button outline" href="${pairPath([reference.id, offer.id])}">Compare both ${icon('compare')}</a></div>`).join('')}</div>`
       : empty('No priced alternatives yet', 'A lower option appears when the catalog has a similar piece with a comparable price and an overlapping size.', '#shop', 'Keep exploring')}
     <p class="muted">Totals include shipping only for the same known destination and exclude tax. Similar pieces may differ in fit and fabric.</p>
   </div>`;
 }
 
-function comparePage() {
-  const items = compared.map((id) => byId.get(id));
-  if (items.length < 2) return `<div class="shell inner">${pageHead('Compare pieces', 'See item price, shipping, and total in one place.')}${empty('Select at least two pieces', 'Use Compare on any two or three listings to line up their costs and details.', '#shop', 'Browse pieces')}</div>`;
+function pairPath(ids) {
+  return `#compare?pair=${encodeURIComponent(ids.join(','))}`;
+}
+
+function pairIds(params) {
+  return [...new Set(params.get('pair').split(','))].filter((id) => byId.has(id)).slice(0, 2);
+}
+
+function comparePage(params) {
+  const preview = params.has('pair');
+  const items = (preview ? pairIds(params) : compared).map((id) => byId.get(id));
+  const previous = preview && compared.length >= 2 ? '<p class="comparison-switch"><a class="inline-link" href="#compare">Return to your selected pieces</a></p>' : '';
+  if (items.length < 2) return `<div class="shell inner">${pageHead('Compare pieces', 'See item price, shipping, and total in one place.')}${previous}${empty('Select at least two pieces', 'Use Compare on any two or three listings to line up their costs and details.', escapeHtml(lastShopPath), 'Browse pieces')}</div>`;
   const [first, ...rest] = items;
-  const sameTotals = items.every((offer) => sameComparableMarket(first, offer) && amount(total(offer))
+  const sameTotals = first.sizeSystem && items.every((offer) => sameComparableMarket(first, offer) && amount(total(offer))
+    && offer.sizeSystem === first.sizeSystem
     && offer.shippingDestination === first.shippingDestination)
     && first.sizes.some((size) => rest.every((offer) => offer.sizes.includes(size)));
   const min = sameTotals ? Math.min(...items.map(total)) : null;
@@ -306,10 +336,11 @@ function comparePage() {
     ['Shipping destination', (o) => amount(shipping(o)) ? o.shippingDestination : 'Unknown'],
     ['Item + shipping before tax', (o) => money(total(o), 'Unknown')], ['Sizes', (o) => o.sizes.join(', ') || 'Unknown'],
     ['Color', (o) => o.color || 'Unknown'], ['Material', (o) => o.material || 'Unknown'],
-    ['Returns', (o) => o.returns || 'Check with retailer'],
+    ['Returns', (o) => o.returns || (o.kind === 'sample' ? 'Sample listing only' : 'Check with retailer')],
   ];
   return `<div class="shell inner">
     ${pageHead('Compare pieces', 'See item price, shipping, and total in one place.')}
+    ${previous}
     <p class="info-strip">${uniqueLow ? `${escapeHtml(items.find((offer) => total(offer) === min).name)} has the lowest comparable total at ${money(min)} before tax.` : 'A lowest total can be highlighted when items share a size, listing type, currency, and known shipping destination.'}</p>
     <div class="table-wrap" tabindex="0" aria-label="Scrollable comparison table">
       <table class="comparison-table"><caption class="sr-only">Selected clothing comparison</caption>
@@ -317,7 +348,7 @@ function comparePage() {
         <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${label}</th>${items.map((o) => `<td>${escapeHtml(value(o))}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>
     </div><p class="muted">Sample totals use demonstration values. For real offers, confirm the final total with the retailer.</p>
-    <a class="inline-link" href="#shop">${icon('back')} Back to shop</a>
+    <a class="inline-link" href="${escapeHtml(lastShopPath)}">${icon('back')} Back to shop</a>
   </div>`;
 }
 
@@ -433,13 +464,20 @@ function updateChrome() {
 
 function render(navigate = false) {
   const { page, params } = route();
+  const focusSearch = params.get('focus') === 'search';
   const pages = { home, shop, product, less, compare: comparePage, deals, discover, saved: savedPage, about, contact, team };
-  main.innerHTML = (Object.hasOwn(pages, page) ? pages[page] : home)(params);
-  if (page === 'shop') shopResults();
+  main.innerHTML = Object.hasOwn(pages, page) ? pages[page](params) : `<div class="shell inner">
+    ${pageHead('Page unavailable', 'This page may have moved. You can return to the shop.')}
+    <a class="button primary" href="${escapeHtml(lastShopPath)}">Go to shop ${icon('arrow')}</a></div>`;
+  if (page === 'shop') {
+    params.delete('focus');
+    lastShopPath = `#shop${params.size ? '?' + params : ''}`;
+    shopResults();
+  }
   updateChrome();
   const heading = main.querySelector('h1')?.textContent;
   document.title = page === 'home' || !heading ? "That's So You | Love the look. Save the money." : `${heading} | That's So You`;
-  if (page === 'shop' && params.get('focus') === 'search') {
+  if (page === 'shop' && focusSearch) {
     document.querySelector('input[name="q"]').focus();
   } else if (navigate) {
     window.scrollTo(0, 0);
@@ -476,11 +514,12 @@ function setCompared(items) {
   refreshSelection();
 }
 
-function recordWatch(id, entry, message) {
+function recordWatch(id, entry, message, field = 'target') {
   tracking[id] = entry;
   write('tracking', tracking);
   render();
-  const watchForm = [...main.querySelectorAll('[data-target]')].find((form) => form.dataset.target === id);
+  const attribute = field === 'price' ? 'observe' : 'target';
+  const watchForm = [...main.querySelectorAll(`[data-${attribute}]`)].find((form) => form.dataset[attribute] === id);
   watchForm?.querySelector('input').focus({ preventScroll: true });
   status.textContent = message;
 }
@@ -492,6 +531,13 @@ document.addEventListener('click', (event) => {
     event.preventDefault();
     main.focus();
     main.scrollIntoView();
+  } else if (control.hasAttribute('data-shop-search') && route().page === 'shop') {
+    event.preventDefault();
+    document.querySelector('#filters input[name="q"]').focus();
+  } else if (control.id === 'filter-toggle') {
+    const options = document.querySelector('#filter-options');
+    options.hidden = !options.hidden;
+    control.setAttribute('aria-expanded', !options.hidden);
   } else if (control.hasAttribute('data-clear') || control.getAttribute('href') === '#shop' && route().page === 'shop') {
     event.preventDefault();
     history.replaceState(null, '', '#shop');
@@ -521,10 +567,14 @@ document.addEventListener('click', (event) => {
     setCompared([]);
     main.focus({ preventScroll: true });
   } else if (control.dataset.removeCompare) {
-    setCompared(compared.filter((id) => id !== control.dataset.removeCompare));
-  } else if (control.dataset.pair) {
-    setCompared(control.dataset.pair.split('|'));
-    location.hash = 'compare';
+    const { params } = route();
+    if (params.has('pair')) {
+      const remaining = pairIds(params).filter((id) => id !== control.dataset.removeCompare);
+      history.replaceState(null, '', pairPath(remaining));
+      render(true);
+    } else {
+      setCompared(compared.filter((id) => id !== control.dataset.removeCompare));
+    }
   } else if (control.dataset.stop) {
     const id = control.dataset.stop;
     delete tracking[id];
@@ -540,7 +590,8 @@ function changeFilters() {
   const data = new FormData(document.querySelector('#filters'));
   const query = new URLSearchParams();
   for (const [key, value] of data) if (value) query.set(key, value);
-  history.replaceState(null, '', `#shop${query.size ? '?' + query : ''}`);
+  lastShopPath = `#shop${query.size ? '?' + query : ''}`;
+  history.replaceState(null, '', lastShopPath);
   shopResults();
 }
 
@@ -551,8 +602,12 @@ document.addEventListener('input', (event) => {
 document.addEventListener('change', (event) => {
   const field = event.target;
   if (field.form?.id === 'filters' && field.tagName === 'SELECT') changeFilters();
-  if (field.id === 'reference') location.hash = `less?id=${encodeURIComponent(field.value)}`;
-  if (field.id === 'deal-budget') location.hash = `deals?budget=${encodeURIComponent(field.value)}`;
+  const page = field.id === 'reference' ? 'less?id' : field.id === 'deal-budget' ? 'deals?budget' : '';
+  if (page) {
+    history.replaceState(null, '', `#${page}=${encodeURIComponent(field.value)}`);
+    render();
+    document.getElementById(field.id).focus({ preventScroll: true });
+  }
 });
 
 document.addEventListener('submit', (event) => {
@@ -582,12 +637,19 @@ document.addEventListener('submit', (event) => {
       : !amount(entry.last) ? 'First observation recorded. A future crossing will trigger an alert.'
       : 'This observation did not cross your target.';
     recordWatch(id, { ...entry, last: price, note: `${money(price)} observed. ${note}`,
-      alert: crossed ? { price, target: entry.target } : entry.alert }, note);
+      alert: crossed ? { price, target: entry.target } : entry.alert }, note, 'price');
   }
 
   if (form.id === 'contact-form') {
+    const name = data.get('name').trim();
+    const message = data.get('message').trim();
+    if (!name || !message) {
+      document.querySelector('#contact-status').textContent = 'Enter your name and a message.';
+      form.elements[!name ? 'name' : 'message'].focus();
+      return;
+    }
     const subject = `That's So You · ${data.get('topic')}`;
-    const body = `Name: ${data.get('name')}\nReply email: ${data.get('email')}\n\n${data.get('message')}`;
+    const body = `Name: ${name}\nReply email: ${data.get('email')}\n\n${message}`;
     if (verifiedContactEmail) {
       location.href = `mailto:${verifiedContactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       return;
@@ -603,5 +665,11 @@ document.addEventListener('submit', (event) => {
 });
 
 document.querySelectorAll('[data-icon]').forEach((node) => { node.innerHTML = icon(node.dataset.icon); });
+compactShop.addEventListener('change', (event) => {
+  const options = document.querySelector('#filter-options');
+  if (!options || options.contains(document.activeElement)) return;
+  options.hidden = event.matches;
+  document.querySelector('#filter-toggle').setAttribute('aria-expanded', !options.hidden);
+});
 window.addEventListener('hashchange', () => render(true));
 render();
