@@ -406,7 +406,7 @@ function savedPage() {
 
 function about() {
   return `<div class="shell inner">
-    ${pageHead('About That’s So You', 'Love the look. Save the money.')}
+    ${pageHead("About That's So You", 'Love the look. Save the money.')}
     <section class="about-grid">
       <article class="panel"><h2>Our mission</h2><p>Make fashion more affordable, accessible, and personal by bringing clothing options from different retailers into one place. Discover styles you love, compare prices, and spend with confidence.</p></article>
       <article class="panel"><h2>Our vision</h2><p>Become a trusted destination where everyone can find fashion that reflects who they are while saving time and money.</p></article>
@@ -435,7 +435,7 @@ function contact() {
 
 function team() {
   return `<div class="shell inner">
-    ${pageHead('Team workspace', 'Planning tools for That’s So You.')}
+    ${pageHead('Team workspace', "Planning tools for That's So You.")}
     <section class="panel team-panel"><h2>Affiliate Revenue Simulator</h2>
       <p>Model referral clicks, purchases, order values, and commission assumptions. Sponsorship income is tracked separately.</p>
       <a class="button primary" href="affiliate-revenue-simulator/index.html">Open revenue simulator ${icon('arrow')}</a>
