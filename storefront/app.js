@@ -440,6 +440,9 @@ function team() {
       <p>Model referral clicks, purchases, order values, and commission assumptions. Sponsorship income is tracked separately.</p>
       <a class="button primary" href="affiliate-revenue-simulator/index.html">Open revenue simulator ${icon('arrow')}</a>
     </section>
+    <section class="panel team-panel"><h2>Family price watchlist</h2>
+      <a class="button outline" href="family-watchlist/index.html">Open family watchlist ${icon('arrow')}</a>
+    </section>
     <section class="section compact"><h2>Business planning</h2>
       <p>The draft Business Model Canvas projects $2,300 in combined first-year revenue against a $9,866 budget. These are planning figures; actual affiliate terms and sponsorship amounts are pending.</p>
       <p>Future retailer relationships could start with permission-cleared product feeds and referral agreements. Sponsorship placements could be labeled and kept separate from organic comparison results.</p>

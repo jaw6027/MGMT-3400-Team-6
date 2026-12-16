@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Price Watchlist | That's So You</title>
+  <link rel="stylesheet" href="../storefront/styles.css">
+  <style>
+    .watchlist { max-width: 66rem; }
+    .watchlist h1 { margin-block: .65rem; }
+    .watchlist .card { background: var(--paper); border: 1px solid var(--border); border-radius: .85rem; padding: 1.35rem; }
+    .watchlist .card h2 { margin-top: 0; }
+    .watchlist .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    .watchlist form { display: grid; gap: .8rem; align-content: start; }
+    .watchlist form button { justify-self: start; }
+    .watchlist .price-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .watchlist ul { padding-inline-start: 1.2rem; }
+    .watchlist li { margin-block: .75rem; overflow-wrap: anywhere; }
+    .watchlist li span { display: block; }
+    .watchlist .remove { padding: .15rem 0; margin-top: .2rem; }
+  </style>
+  <script src="watchlist.js" defer></script>
+</head>
+<body>
+  <main class="shell inner watchlist">
+    <a class="inline-link" href="../index.html#team">← Team workspace</a>
+    <h1>Family price watchlist</h1>
+    <p>Give each family member their own watchlist and budget. Limits include item price and shipping in USD, before tax.</p>
+    <p class="muted">Demo items and prices are fictional. Alerts appear here, and profiles are stored in this browser.</p>
+    <p id="storage-status" role="status" hidden>Browser storage is unavailable. Changes will last until you close or reload this page.</p>
+    <div class="columns">
+      <section class="card" aria-labelledby="profiles-heading">
+        <h2 id="profiles-heading">Family profiles</h2>
+        <label>Active profile <select id="profiles"></select></label>
+        <form id="profile-form">
+          <label>New profile name <input name="name" maxlength="40" required></label>
+          <button class="button outline">Add profile</button>
+        </form>
+        <p id="profile-status" role="status"></p>
+      </section>
+      <section class="card" aria-labelledby="watch-heading">
+        <h2 id="watch-heading">Watch an item</h2>
+        <form id="watch-form">
+          <label>Sample item <select name="item"></select></label>
+          <label>Total-price limit (USD) <input name="limit" type="number" min="0.01" max="1000000" step="0.01" required></label>
+          <button class="button primary">Save limit</button>
+        </form>
+        <p id="watch-status" role="status"></p>
+        <ul id="watches"></ul>
+      </section>
+      <section class="card" aria-labelledby="simulation-heading">
+        <h2 id="simulation-heading">Simulate a price change</h2>
+        <form id="simulation-form">
+          <label>Sample item <select name="item"></select></label>
+          <p id="current-total" class="muted"></p>
+          <div class="price-fields">
+            <label>Item price (USD) <input name="price" type="number" min="0" max="1000000" step="0.01" required></label>
+            <label>Shipping (USD) <input name="shipping" type="number" min="0" max="1000000" step="0.01" aria-describedby="shipping-help"></label>
+          </div>
+          <small id="shipping-help">Leave shipping blank if unknown. Enter 0 for free shipping.</small>
+          <button class="button primary">Check price</button>
+        </form>
+        <p id="simulation-status" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
